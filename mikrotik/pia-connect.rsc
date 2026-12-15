@@ -48,15 +48,22 @@
     :if (!$done) do={
         :local ip ($s->"ip")
         :local cn ($s->"cn")
-        :local url ("https://" . $ip . ":1337/addKey?pt=" . [:convert to=url $token])
+        :local url ("https://" . $cn . ":1337/addKey?pt=" . [:convert to=url $token])
         :set url ($url . "&pubkey=" . [:convert to=url $pubKey])
+
         :local reply ""
+
+        /ip/dns/static/remove [find comment="pia-temporary-dns"]
+        /ip/dns/static/add name=$cn address=$ip comment="pia-temporary-dns"
+
         :do {
-            :local r [/tool/fetch url=$url check-certificate=yes-without-domain-check output=user as-value]
+            :local r [/tool/fetch url=$url check-certificate=yes output=user as-value]
             :set reply [:deserialize from=json value=($r->"data")]
         } on-error={
             :log warning "pia-connect: addKey failed on $cn ($ip)"
         }
+
+        /ip/dns/static/remove [find comment="pia-temporary-dns"]
 
         :if ([:typeof $reply] = "array") do={
             :local status ($reply->"status")
